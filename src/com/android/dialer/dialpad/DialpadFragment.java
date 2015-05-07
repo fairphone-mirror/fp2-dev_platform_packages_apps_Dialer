@@ -908,7 +908,10 @@ public class DialpadFragment extends AnalyticsFragment
                 final MenuItem sendMessage = menu.findItem(R.id.menu_send_message);
                 sendMessage.setVisible(mSmsPackageComponentName != null);
 
-                boolean enable = !isDigitsEmpty();
+                EditText et = isRecipientsShown() ? mRecipients : mDigits;
+                // boolean enable = !isDigitsEmpty();
+                boolean enable = !isEditTextEmpty(et);
+
                 for (int i = 0; i < menu.size(); i++) {
                     menu.getItem(i).setEnabled(enable);
                 }
@@ -919,6 +922,10 @@ public class DialpadFragment extends AnalyticsFragment
         popupMenu.inflate(R.menu.dialpad_options);
         popupMenu.setOnMenuItemClickListener(this);
         return popupMenu;
+    }
+
+    private boolean isEditTextEmpty(EditText editText) {
+        return (editText == null) || (editText.length() == 0);
     }
 
     /**
@@ -1557,21 +1564,22 @@ public class DialpadFragment extends AnalyticsFragment
 
     @Override
     public boolean onMenuItemClick(MenuItem item) {
+        EditText et = isRecipientsShown() ? mRecipients : mDigits;
         switch (item.getItemId()) {
             case R.id.menu_add_contact: {
-                final CharSequence digits = mDigits.getText();
+                final CharSequence digits = et.getText();
                 DialerUtils.startActivityWithErrorToast(getActivity(),
                         DialtactsActivity.getAddNumberToContactIntent(digits));
                 return true;
             }
             case R.id.menu_2s_pause:
-                updateDialString(PAUSE);
+                updateDialString(PAUSE, et);
                 return true;
             case R.id.menu_add_wait:
-                updateDialString(WAIT);
+                updateDialString(WAIT, et);
                 return true;
             case R.id.menu_send_message: {
-                final CharSequence digits = mDigits.getText();
+                final CharSequence digits = et.getText();
                 final Intent smsIntent = new Intent(Intent.ACTION_SENDTO,
                         Uri.fromParts(ContactsUtils.SCHEME_SMSTO, digits.toString(), null));
                 smsIntent.setComponent(mSmsPackageComponentName);
@@ -1587,7 +1595,7 @@ public class DialpadFragment extends AnalyticsFragment
      * Updates the dial string (mDigits) after inserting a Pause character (,)
      * or Wait character (;).
      */
-    private void updateDialString(char newDigit) {
+    private void updateDialString(char newDigit, EditText editText) {
         if (newDigit != WAIT && newDigit != PAUSE) {
             throw new IllegalArgumentException(
                     "Not expected for anything other than PAUSE & WAIT");
@@ -1597,24 +1605,24 @@ public class DialpadFragment extends AnalyticsFragment
         int selectionEnd;
 
         // SpannableStringBuilder editable_text = new SpannableStringBuilder(mDigits.getText());
-        int anchor = mDigits.getSelectionStart();
-        int point = mDigits.getSelectionEnd();
+        int anchor = editText.getSelectionStart();
+        int point = editText.getSelectionEnd();
 
         selectionStart = Math.min(anchor, point);
         selectionEnd = Math.max(anchor, point);
 
         if (selectionStart == -1) {
-            selectionStart = selectionEnd = mDigits.length();
+            selectionStart = selectionEnd = editText.length();
         }
 
-        Editable digits = mDigits.getText();
+        Editable digits = editText.getText();
 
         if (canAddDigit(digits, selectionStart, selectionEnd, newDigit)) {
             digits.replace(selectionStart, selectionEnd, Character.toString(newDigit));
 
             if (selectionStart != selectionEnd) {
               // Unselect: back to a regular cursor, just pass the character inserted.
-              mDigits.setSelection(selectionStart + 1);
+              editText.setSelection(selectionStart + 1);
             }
         }
     }
