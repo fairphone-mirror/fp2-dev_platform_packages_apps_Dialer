@@ -204,4 +204,6 @@
 
     <string name="call_log_show_all_slots">"所有卡"</string>
     <string name="call_log_all_calls_header">"所有通话"</string>
+    <string name="emergency_enable_radio_dialog_title">"紧急呼救"</string>
+    <string name="emergency_enable_radio_dialog_message">"正在打开天线..."</string>
 </resources>

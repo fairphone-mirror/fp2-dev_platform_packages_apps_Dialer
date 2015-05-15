@@ -16,10 +16,12 @@
 
 package com.android.dialer.dialpad;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
+import android.app.ProgressDialog;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -32,7 +34,9 @@ import android.graphics.BitmapFactory;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.net.Uri;
+import android.os.AsyncTask;
 import android.os.Bundle;
+import android.os.UserHandle;
 import android.provider.Contacts.People;
 import android.provider.Contacts.Phones;
 import android.provider.Contacts.PhonesColumns;
@@ -1185,6 +1189,12 @@ public class DialpadFragment extends AnalyticsFragment
             boolean isDigitsShown = mDigits.isShown();
             final String number = isDigitsShown ? mDigits.getText().toString() :
                     mRecipients.getText().toString().trim();
+            if (isEmergencyNumber(number) && isAirplaneMode(getActivity())) {
+                EmergencyCallAsyncTask emergencyCallAsyncTask = new EmergencyCallAsyncTask(
+                        getActivity(), number, isDigitsShown);
+                emergencyCallAsyncTask.execute(null);
+                return;
+            }
             if (isDigitsShown && isDigitsEmpty()) {
                 handleDialButtonClickWithEmptyDigits();
             } else if (mAddParticipant && isDigitsEmpty() && mRecipients.isShown()
@@ -1226,6 +1236,109 @@ public class DialpadFragment extends AnalyticsFragment
                 }
             }
         }
+    }
+
+    @SuppressLint("NewApi")
+    class EmergencyCallAsyncTask extends AsyncTask<String, Integer, Boolean> {
+
+        private Context context;
+        private String number;
+        private boolean isDigitsShown;
+
+        public EmergencyCallAsyncTask(Context context, String number, boolean isDigitsShown) {
+            this.context = context;
+            this.number = number;
+            this.isDigitsShown = isDigitsShown;
+        }
+
+        @Override
+        protected Boolean doInBackground(String... params) {
+            // TODO Auto-generated method stub
+            while (isAirplaneMode(context)) {
+                setAirplaneModeOn(context, false);
+                try {
+                    Thread.sleep(3500);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+
+            }
+            return false;
+        }
+
+        @Override
+        protected void onPreExecute() {
+            // TODO Auto-generated method stub
+            super.onPreExecute();
+            showDialog(context);
+        }
+
+        @Override
+        protected void onPostExecute(Boolean isAirMode) {
+            // TODO Auto-generated method stub
+            super.onPostExecute(isAirMode);
+            final Intent intent = CallUtil
+                    .getCallIntent(
+                            number,
+                            (getActivity() instanceof DialtactsActivity ? ((DialtactsActivity) getActivity())
+                                    .getCallOrigin() : null));
+            if (!isDigitsShown) {
+                // must be dial conference add extra
+                intent.putExtra(TelephonyProperties.EXTRA_DIAL_CONFERENCE_URI, true);
+            }
+            intent.putExtra(ADD_PARTICIPANT_KEY, mAddParticipant);
+            DialerUtils.startActivityWithErrorToast(getActivity(), intent);
+            hideAndClearDialpad(false);
+            closeDialog();
+        }
+
+        @Override
+        protected void onProgressUpdate(Integer... values) {
+            // TODO Auto-generated method stub
+            super.onProgressUpdate(values);
+        }
+
+    }
+
+    private ProgressDialog m_pDialog = null;
+
+    private void showDialog(Context context) {
+        if (m_pDialog == null) {
+            m_pDialog = new ProgressDialog(context);
+        }
+        m_pDialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        m_pDialog.setTitle(context.getString(R.string.emergency_enable_radio_dialog_title));
+        m_pDialog.setMessage(context.getString(R.string.emergency_enable_radio_dialog_message));
+        m_pDialog.setIndeterminate(false);
+        m_pDialog.setCancelable(false);
+        m_pDialog.setCanceledOnTouchOutside(false);
+        m_pDialog.show();
+    }
+
+    private void closeDialog() {
+        if (m_pDialog != null) {
+            m_pDialog.cancel();
+            m_pDialog = null;
+        }
+    }
+
+    private boolean isEmergencyNumber(String number) {
+        return PhoneNumberUtils.isPotentialEmergencyNumber(number);
+    }
+
+    private boolean isAirplaneMode(Context context) {
+        int isAirplaneMode = Settings.System.getInt(context.getContentResolver(),
+                Settings.System.AIRPLANE_MODE_ON, 0);
+        boolean isAirMode = (isAirplaneMode == 1) ? true : false;
+        return isAirMode;
+    }
+
+    private void setAirplaneModeOn(Context context, boolean enabling) {
+        Settings.Global.putInt(context.getContentResolver(), Settings.Global.AIRPLANE_MODE_ON,
+                enabling ? 1 : 0);
+        final Intent intent = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
+        intent.putExtra("state", enabling);
+        context.sendBroadcastAsUser(intent, UserHandle.ALL);
     }
 
     public void clearDialpad() {
