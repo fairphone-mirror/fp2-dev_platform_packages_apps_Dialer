@@ -126,6 +126,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
     private static final String KEY_SEARCH_QUERY = "search_query";
     private static final String KEY_FIRST_LAUNCH = "first_launch";
     private static final String KEY_IS_DIALPAD_SHOWN = "is_dialpad_shown";
+    private static final String KEY_DIALPAD_CONFERENCE = "dialpad_conference";
 
     private static final String TAG_DIALPAD_FRAGMENT = "dialpad";
     private static final String TAG_REGULAR_SEARCH_FRAGMENT = "search";
@@ -192,6 +193,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
     private boolean mInRegularSearch;
     private boolean mClearSearchOnPause;
     private boolean mIsDialpadShown;
+    private boolean mDialpadShownState;
     private boolean mShowDialpadOnResume;
 
     /**
@@ -425,6 +427,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             mInDialpadSearch = savedInstanceState.getBoolean(KEY_IN_DIALPAD_SEARCH_UI);
             mFirstLaunch = savedInstanceState.getBoolean(KEY_FIRST_LAUNCH);
             mShowDialpadOnResume = savedInstanceState.getBoolean(KEY_IS_DIALPAD_SHOWN);
+            mDialConferenceButtonPressed = savedInstanceState.getBoolean(KEY_DIALPAD_CONFERENCE);
             mActionBarController.restoreInstanceState(savedInstanceState);
         }
 
@@ -491,8 +494,12 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             hideDialpadFragment(false, true);
             mInCallDialpadUp = false;
         } else if (mShowDialpadOnResume) {
-            showDialpadFragment(false);
-            mShowDialpadOnResume = false;
+            if (mDialConferenceButtonPressed) {
+                onClick(mConferenceDialButton);
+            } else {
+                showDialpadFragment(false);
+                mShowDialpadOnResume = false;
+            }
         }
 
         // If there was a voice query result returned in the {@link #onActivityResult} callback, it
@@ -531,7 +538,8 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
         outState.putBoolean(KEY_IN_REGULAR_SEARCH_UI, mInRegularSearch);
         outState.putBoolean(KEY_IN_DIALPAD_SEARCH_UI, mInDialpadSearch);
         outState.putBoolean(KEY_FIRST_LAUNCH, mFirstLaunch);
-        outState.putBoolean(KEY_IS_DIALPAD_SHOWN, mIsDialpadShown);
+        outState.putBoolean(KEY_IS_DIALPAD_SHOWN, mDialpadShownState);
+        outState.putBoolean(KEY_DIALPAD_CONFERENCE, mDialConferenceButtonPressed);
         mActionBarController.saveInstanceState(outState);
         mStateSaved = true;
     }
@@ -674,6 +682,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             return;
         }
         mIsDialpadShown = true;
+        mDialpadShownState = true;
         mDialpadFragment.setAnimate(animate);
         mDialpadFragment.sendScreenView();
 
@@ -700,7 +709,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
     public void onDialpadShown() {
         if (mDialConferenceButtonPressed) {
             mFloatingActionButton.setImageResource(R.drawable.fab_ic_dial);
-            mDialConferenceButtonPressed = false;
         } else {
             mFloatingActionButton.setImageResource(R.drawable.fab_ic_call);
         }
@@ -731,6 +739,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             return;
         }
         mIsDialpadShown = false;
+        mDialpadShownState = false;
         mDialpadFragment.setAnimate(animate);
 
         updateSearchFragmentPosition();
@@ -761,6 +770,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             ft.hide(mDialpadFragment);
             ft.commit();
         }
+        mDialpadShownState = false;
         mFloatingActionButtonController.scaleIn(AnimUtils.NO_DELAY);
     }
 
