@@ -1256,12 +1256,6 @@ public class DialpadFragment extends AnalyticsFragment
             // TODO Auto-generated method stub
             while (isAirplaneMode(context)) {
                 setAirplaneModeOn(context, false);
-                try {
-                    Thread.sleep(3500);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-
             }
             return false;
         }
@@ -1270,7 +1264,7 @@ public class DialpadFragment extends AnalyticsFragment
         protected void onPreExecute() {
             // TODO Auto-generated method stub
             super.onPreExecute();
-            showDialog(context);
+            // showDialog(context);
         }
 
         @Override
