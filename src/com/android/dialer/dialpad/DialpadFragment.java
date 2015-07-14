@@ -1770,7 +1770,7 @@ public class DialpadFragment extends AnalyticsFragment
     private boolean isVoicemailAvailable() {
         boolean promptEnabled = SubscriptionManager.isVoicePromptEnabled();
         if (promptEnabled) {
-            hasVMNumber();
+            return hasVMNumber();
         } else {
             int subId = SubscriptionManager.getDefaultVoiceSubId();
             try {
