@@ -162,6 +162,11 @@ public class MSimCallLogFragment extends CallLogFragment {
     }
 
     @Override
+    public void onViewCreated(View view, Bundle savedInstanceState) {
+        getListView().setItemsCanFocus(true);
+    }
+
+    @Override
     public void fetchCalls() {
         mCallLogQueryHandler.fetchCalls(mCallTypeFilter, 0, mCallSlotFilter);
     }
