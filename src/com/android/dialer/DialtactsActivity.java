@@ -1088,13 +1088,13 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
 
     @Override
     public void setConferenceDialButtonVisibility(boolean enabled) {
-        boolean imsUseEnabled =
+        /*boolean imsUseEnabled =
                 ImsManager.isVolteEnabledByPlatform(this) &&
                 ImsManager.isEnhanced4gLteModeSettingEnabledByUser(this);
         if(mConferenceDialButton != null) {
             mConferenceDialButton.setVisibility((enabled && imsUseEnabled) ?
                     View.VISIBLE : View.GONE);
-        }
+        }*/
     }
 
     @Override

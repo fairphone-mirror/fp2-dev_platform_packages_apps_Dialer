@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.Loader;
 import android.content.res.Resources;
 import android.database.Cursor;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.database.sqlite.SQLiteFullException;
 import android.net.Uri;
@@ -33,6 +34,7 @@ import android.provider.ContactsContract;
 import android.provider.ContactsContract.PhoneLookup;
 import android.telecom.PhoneAccountHandle;
 import android.telephony.SubscriptionManager;
+import android.telephony.SubscriptionInfo;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -651,18 +653,21 @@ public class CallLogAdapter extends GroupingListAdapter
         final PhoneAccountHandle accountHandle = PhoneAccountUtils.getAccount(
                 c.getString(CallLogQuery.ACCOUNT_COMPONENT_NAME),
                 c.getString(CallLogQuery.ACCOUNT_ID));
+        String accId = c.getString(CallLogQuery.ACCOUNT_ID);
+        int subId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
+        if (accId!= null && !accId.equals("E") && !accId.toLowerCase().contains("sip")) {
+             subId = Integer.parseInt(accId);
+        }
+//        SubscriptionManager sm = android.telephony.SubscriptionManager.from(mContext);
+//        SubscriptionInfo si = sm.getActiveSubscriptionInfo(subId);
+
+//        final Drawable accountIcon = new BitmapDrawable(mContext.getResources(), si.createIconBitmap(mContext));
         final Drawable accountIcon = PhoneAccountUtils.getAccountIcon(mContext,
                 accountHandle);
         final String countryIso = c.getString(CallLogQuery.COUNTRY_ISO);
 
         final long rowId = c.getLong(CallLogQuery.ID);
         views.rowId = rowId;
-
-        String accId = c.getString(CallLogQuery.ACCOUNT_ID);
-        int subId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
-        if (accId!= null && !accId.equals("E") && !accId.toLowerCase().contains("sip")) {
-             subId = Integer.parseInt(accId);
-        }
 
         // For entries in the call log, check if the day group has changed and display a header
         // if necessary.

@@ -23,6 +23,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.database.Cursor;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -31,6 +32,7 @@ import android.provider.CallLog.Calls;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.VoicemailContract.Voicemails;
 import android.telecom.PhoneAccount;
+import android.telecom.PhoneAccountHandle;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.text.BidiFormatter;
@@ -42,6 +44,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.QuickContactBadge;
@@ -114,6 +117,7 @@ public class CallDetailActivity extends AnalyticsActivity implements ProximitySe
     private QuickContactBadge mQuickContactBadge;
     private TextView mCallerName;
     private TextView mCallerNumber;
+    private ImageView mAccountIcon;
     private TextView mAccountLabel;
     private AsyncTaskExecutor mAsyncTaskExecutor;
     private ContactInfoHelper mContactInfoHelper;
@@ -249,6 +253,7 @@ public class CallDetailActivity extends AnalyticsActivity implements ProximitySe
         mQuickContactBadge.setOverlay(null);
         mCallerName = (TextView) findViewById(R.id.caller_name);
         mCallerNumber = (TextView) findViewById(R.id.caller_number);
+        mAccountIcon = (ImageView) findViewById(R.id.phone_account_icon);
         mAccountLabel = (TextView) findViewById(R.id.phone_account_label);
         mDefaultCountryIso = GeoUtil.getCurrentCountryIso(this);
         mContactPhotoManager = ContactPhotoManager.getInstance(this);
@@ -453,9 +458,12 @@ public class CallDetailActivity extends AnalyticsActivity implements ProximitySe
                 }
 
                 if (!TextUtils.isEmpty(firstDetails.accountLabel)) {
+                    mAccountIcon.setImageDrawable(firstDetails.accountIcon);
+                    mAccountIcon.setVisibility(View.VISIBLE);
                     mAccountLabel.setText(firstDetails.accountLabel);
                     mAccountLabel.setVisibility(View.VISIBLE);
                 } else {
+                    mAccountIcon.setVisibility(View.GONE);
                     mAccountLabel.setVisibility(View.GONE);
                 }
 
@@ -540,10 +548,12 @@ public class CallDetailActivity extends AnalyticsActivity implements ProximitySe
             final String geocode = callCursor.getString(GEOCODED_LOCATION_COLUMN_INDEX);
             final String transcription = callCursor.getString(TRANSCRIPTION_COLUMN_INDEX);
 
-            final String accountLabel = PhoneAccountUtils.getAccountLabel(this,
-                    PhoneAccountUtils.getAccount(
+            final PhoneAccountHandle accountHandle = PhoneAccountUtils.getAccount(
                     callCursor.getString(ACCOUNT_COMPONENT_NAME),
-                    callCursor.getString(ACCOUNT_ID)));
+                    callCursor.getString(ACCOUNT_ID));
+            final String accountLabel = PhoneAccountUtils.getAccountLabel(this, accountHandle);
+            final Drawable accountIcon = PhoneAccountUtils.getAccountIcon(this,
+                accountHandle);
             String accId = callCursor.getString(ACCOUNT_ID);
             int subId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
             if (accId!=null && !accId.equals("E") && !accId.toLowerCase().contains("sip")) {
@@ -596,7 +606,7 @@ public class CallDetailActivity extends AnalyticsActivity implements ProximitySe
                     formattedNumber, countryIso, geocode,
                     new int[]{ callType }, date, duration,
                     nameText, numberType, numberLabel, lookupUri, photoUri, sourceType,
-                    accountLabel, null, features, dataUsage, transcription, subId);
+                    accountLabel, accountIcon, features, dataUsage, transcription, subId);
         } finally {
             if (callCursor != null) {
                 callCursor.close();
