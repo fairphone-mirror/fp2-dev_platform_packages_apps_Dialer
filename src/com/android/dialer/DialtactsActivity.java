@@ -95,6 +95,11 @@ import com.android.phone.common.animation.AnimationListenerAdapter;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.android.contacts.common.interactions.ImportExportDialogFragment;
+import com.android.contacts.common.interactions.ImportExportDialogFragment.ExportToSimThread;
+import com.android.contacts.common.SimContactsConstants;
+import java.util.Iterator;
+import java.util.Set;
 
 /**
  * The dialer tab's title is 'phone', a more common name (see strings.xml).
@@ -655,19 +660,45 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == ACTIVITY_REQUEST_CODE_VOICE_SEARCH) {
-            if (resultCode == RESULT_OK) {
-                final ArrayList<String> matches = data.getStringArrayListExtra(
-                        RecognizerIntent.EXTRA_RESULTS);
-                if (matches.size() > 0) {
-                    final String match = matches.get(0);
-                    mVoiceSearchQuery = match;
+        switch (requestCode) {
+            case ACTIVITY_REQUEST_CODE_VOICE_SEARCH:
+                if (resultCode == RESULT_OK) {
+                    final ArrayList<String> matches = data.getStringArrayListExtra(
+                            RecognizerIntent.EXTRA_RESULTS);
+                    if (matches.size() > 0) {
+                        final String match = matches.get(0);
+                        mVoiceSearchQuery = match;
+                    } else {
+                        Log.e(TAG, "Voice search - nothing heard");
+                    }
                 } else {
-                    Log.e(TAG, "Voice search - nothing heard");
+                    Log.e(TAG, "Voice search failed");
                 }
-            } else {
-                Log.e(TAG, "Voice search failed");
-            }
+                break;
+            case ImportExportDialogFragment.SUBACTIVITY_MULTI_PICK_CONTACT:
+                if (resultCode == RESULT_OK) {
+                    ArrayList<String[]> contactList = new ArrayList<String[]>();
+                    Bundle b = data.getExtras();
+                    Bundle choiceSet = b.getBundle(SimContactsConstants.RESULT_KEY);
+                    Set<String> set = choiceSet.keySet();
+                    Iterator<String> i = set.iterator();
+                    while (i.hasNext()) {
+                        String contactInfo[] = choiceSet.getStringArray(i.next());
+                        contactList.add(contactInfo);
+                    }
+                    Log.d(TAG, "return " + contactList.size() + " contacts");
+                    if (!contactList.isEmpty()) {
+                        if (!ImportExportDialogFragment.isExportingToSIM()) {
+                            ImportExportDialogFragment.destroyExportToSimThread();
+                            ExportToSimThread exportThread =
+                                    new ImportExportDialogFragment().createExportToSimThread(
+                                            ImportExportDialogFragment.mExportSub, contactList,
+                                            this);
+                            exportThread.start();
+                        }
+                    }
+                }
+                break;
         }
         super.onActivityResult(requestCode, resultCode, data);
     }
