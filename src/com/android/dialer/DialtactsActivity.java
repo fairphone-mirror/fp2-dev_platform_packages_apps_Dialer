@@ -162,8 +162,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
      */
     private SmartDialSearchFragment mSmartDialSearchFragment;
 
-    private boolean mDialConferenceButtonPressed = false;
-
     /**
      * Animation that slides in.
      */
@@ -239,7 +237,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
     private ActionBarController mActionBarController;
     private ImageButton mFloatingActionButton;
 
-    private ImageButton mConferenceDialButton;
     private FloatingActionButtonController mFloatingActionButtonController;
 
     private int mActionBarHeight;
@@ -408,8 +405,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
         mFloatingActionButton = (ImageButton) findViewById(R.id.floating_action_button);
         mDialCallButton =  findViewById(R.id.floating_action_button);
         mFloatingActionButton.setOnClickListener(this);
-        mConferenceDialButton = (ImageButton) findViewById(R.id.dialConferenceButton);
-        mConferenceDialButton.setOnClickListener(this);
         mFloatingActionButtonController = new FloatingActionButtonController(this,
                 floatingActionButtonContainer,mFloatingActionButton);
 
@@ -432,7 +427,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             mInDialpadSearch = savedInstanceState.getBoolean(KEY_IN_DIALPAD_SEARCH_UI);
             mFirstLaunch = savedInstanceState.getBoolean(KEY_FIRST_LAUNCH);
             mShowDialpadOnResume = savedInstanceState.getBoolean(KEY_IS_DIALPAD_SHOWN);
-            mDialConferenceButtonPressed = savedInstanceState.getBoolean(KEY_DIALPAD_CONFERENCE);
             mActionBarController.restoreInstanceState(savedInstanceState);
         }
 
@@ -499,12 +493,8 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
             hideDialpadFragment(false, true);
             mInCallDialpadUp = false;
         } else if (mShowDialpadOnResume) {
-            if (mDialConferenceButtonPressed) {
-                onClick(mConferenceDialButton);
-            } else {
                 showDialpadFragment(false);
                 mShowDialpadOnResume = false;
-            }
         }
 
         // If there was a voice query result returned in the {@link #onActivityResult} callback, it
@@ -544,7 +534,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
         outState.putBoolean(KEY_IN_DIALPAD_SEARCH_UI, mInDialpadSearch);
         outState.putBoolean(KEY_FIRST_LAUNCH, mFirstLaunch);
         outState.putBoolean(KEY_IS_DIALPAD_SHOWN, mDialpadShownState);
-        outState.putBoolean(KEY_DIALPAD_CONFERENCE, mDialConferenceButtonPressed);
         mActionBarController.saveInstanceState(outState);
         mStateSaved = true;
     }
@@ -579,7 +568,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
     public void onClick(View view) {
         switch (view.getId()) {
             case R.id.floating_action_button:
-                mDialConferenceButtonPressed = false;
                 if (mDialpadFragment != null) {
                     mDialpadFragment.showDialConference(false);
                 }
@@ -595,16 +583,6 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
                     mDialpadFragment.dialButtonPressed();
                 }
                 break;
-            case R.id.dialConferenceButton:
-                mDialConferenceButtonPressed = true;
-                showDialpadFragment(true);
-                mIsDialpadShown = false;
-                mDialCallButton.setVisibility(view.VISIBLE);
-                mDialpadFragment.dialConferenceButtonPressed();
-                mFloatingActionButton.setImageResource(R.drawable.fab_ic_dial);
-                updateFloatingActionButtonControllerAlignment(true);
-                mFloatingActionButton.setVisibility(view.VISIBLE);
-            break;
             case R.id.voice_search_button:
                 try {
                     startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH),
@@ -738,11 +716,7 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
      * Callback from child DialpadFragment when the dialpad is shown.
      */
     public void onDialpadShown() {
-        if (mDialConferenceButtonPressed) {
-            mFloatingActionButton.setImageResource(R.drawable.fab_ic_dial);
-        } else {
-            mFloatingActionButton.setImageResource(R.drawable.fab_ic_call);
-        }
+        mFloatingActionButton.setImageResource(R.drawable.fab_ic_call);
         updateFloatingActionButtonControllerAlignment(mDialpadFragment.getAnimate());
         if (mDialpadFragment.getAnimate()) {
             mDialpadFragment.getView().startAnimation(mSlideIn);
@@ -1119,29 +1093,10 @@ public class DialtactsActivity extends TransactionSafeActivity implements View.O
 
     @Override
     public void setConferenceDialButtonVisibility(boolean enabled) {
-        /*boolean imsUseEnabled =
-                ImsManager.isVolteEnabledByPlatform(this) &&
-                ImsManager.isEnhanced4gLteModeSettingEnabledByUser(this);
-        if(mConferenceDialButton != null) {
-            mConferenceDialButton.setVisibility((enabled && imsUseEnabled) ?
-                    View.VISIBLE : View.GONE);
-        }*/
     }
 
     @Override
     public void setConferenceDialButtonImage(boolean setAddParticipantButton) {
-        if(mConferenceDialButton != null) {
-            /*
-             * If dial conference view is shown, button should show dialpad
-             * image. Pressing the button again will return to normal dialpad
-             * view. If normal dialpad view is shown, button should show dial
-             * conference image. Pressing the button again will show dial
-             * conference view
-             */
-            mConferenceDialButton
-                    .setImageResource(setAddParticipantButton ? R.drawable.fab_ic_call
-                            : R.drawable.ic_add_group_holo_dark);
-        }
     }
 
     private boolean phoneIsInUse() {
