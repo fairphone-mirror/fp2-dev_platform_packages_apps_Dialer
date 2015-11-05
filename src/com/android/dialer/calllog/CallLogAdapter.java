@@ -655,7 +655,7 @@ public class CallLogAdapter extends GroupingListAdapter
                 c.getString(CallLogQuery.ACCOUNT_ID));
         String accId = c.getString(CallLogQuery.ACCOUNT_ID);
         int subId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
-        if (accId!= null && !accId.equals("E") && !accId.toLowerCase().contains("sip")) {
+        if (accId!= null && !accId.equals("E") && !accId.toLowerCase().contains("sip") && TextUtils.isDigitsOnly(accId)) {
              subId = Integer.parseInt(accId);
         }
 //        SubscriptionManager sm = android.telephony.SubscriptionManager.from(mContext);
